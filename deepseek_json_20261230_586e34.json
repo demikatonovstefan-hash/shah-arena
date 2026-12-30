@@ -1,0 +1,20 @@
+{
+  "name": "ШАХ АРЕНА",
+  "short_name": "Шах Арена",
+  "description": "Кралско дървено издание на шахмата — срещу компютъра, двама на едно устройство или онлайн с приятел.",
+  "lang": "bg",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "fullscreen"],
+  "orientation": "portrait",
+  "background_color": "#140d09",
+  "theme_color": "#140d09",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

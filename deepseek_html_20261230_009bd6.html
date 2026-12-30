@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>ШАХ АРЕНА</title>
+    <meta name="color-scheme" content="dark">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="ШАХ АРЕНА">
+    <meta name="theme-color" content="#140d09">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        html, body {
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            touch-action: pan-y;
+            overscroll-behavior-y: contain;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at 50% 0%, #2a1a10 0%, #140d09 60%, #0b0705 100%);
+            color: #f5efe6;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-user-select: none;
+            user-select: none;
+            min-height: 100vh;
+            min-height: 100dvh;
+            padding-top: calc(0.75rem + env(safe-area-inset-top));
+            padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+            padding-left: calc(0.625rem + env(safe-area-inset-left));
+            padding-right: calc(0.625rem + env(safe-area-inset-right));
+        }
+        input, select, textarea {
+            -webkit-user-select: text;
+            user-select: text;
+        }
+        .board-outer-frame {
+            background: linear-gradient(145deg, #4b2a16 0%, #2c160a 50%, #1f0e05 100%);
+            border: 3px solid #b88946;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85), inset 0 0 0 2px #291307, inset 0 0 18px rgba(212, 175, 55, 0.18);
+            transition: all 0.3s ease;
+        }
+        .board-outer-frame.theme-marble {
+            background: linear-gradient(145deg, #1b3831 0%, #0f221d 55%, #081411 100%);
+            border: 3px solid #d4af37;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85), inset 0 0 0 2px #091713, inset 0 0 18px rgba(212, 175, 55, 0.22);
+        }
+        .board-outer-frame.theme-dark {
+            background: linear-gradient(145deg, #27272a 0%, #18181b 55%, #09090b 100%);
+            border: 3px solid #71717a;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.9), inset 0 0 0 2px #121215, inset 0 0 18px rgba(255, 255, 255, 0.08);
+        }
+        .board-inner-border {
+            border: 2px solid #8c6239;
+            box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.65);
+            display: grid;
+            grid-template-columns: repeat(8, minmax(0, 1fr));
+            grid-template-rows: repeat(8, minmax(0, 1fr));
+        }
+        .theme-marble .board-inner-border { border-color: #3d6b5e; }
+        .theme-dark .board-inner-border { border-color: #52525b; }
+        .board-square {
+            width: 100%; height: 100%; min-width: 0; min-height: 0;
+            aspect-ratio: 1 / 1; overflow: hidden;
+        }
+        .sq-light { background: linear-gradient(135deg, #f3dec0 0%, #e4c396 100%); }
+        .sq-dark { background: linear-gradient(135deg, #9c5f38 0%, #7a4524 100%); }
+        .theme-marble .sq-light { background: linear-gradient(135deg, #f5f2eb 0%, #dcd6c8 100%); }
+        .theme-marble .sq-dark { background: linear-gradient(135deg, #2b594c 0%, #1a3b32 100%); }
+        .theme-dark .sq-light { background: linear-gradient(135deg, #a1a1aa 0%, #71717a 100%); }
+        .theme-dark .sq-dark { background: linear-gradient(135deg, #3f3f46 0%, #27272a 100%); }
+        .sq-selected {
+            background: radial-gradient(circle, rgba(251, 191, 36, 0.65) 0%, rgba(217, 119, 6, 0.45) 100%) !important;
+            box-shadow: inset 0 0 0 3px #f59e0b;
+        }
+        .sq-last-move {
+            box-shadow: inset 0 0 0 2px rgba(250, 204, 21, 0.8);
+            background-image: linear-gradient(rgba(250, 204, 21, 0.28), rgba(250, 204, 21, 0.28));
+        }
+        .sq-check {
+            background: radial-gradient(circle, rgba(239, 68, 68, 0.9) 15%, rgba(153, 27, 27, 0.65) 90%) !important;
+            box-shadow: inset 0 0 12px #ef4444;
+        }
+        .chess-piece-svg {
+            width: 82%; height: 82%;
+            filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.55));
+            transition: transform 0.15s cubic-bezier(0.2, 0.8, 0.2, 1);
+            pointer-events: none;
+        }
+        .sq-selected .chess-piece-svg {
+            transform: translateY(-3px) scale(1.06);
+            filter: drop-shadow(0 8px 6px rgba(0, 0, 0, 0.65));
+        }
+        .gold-header-text {
+            background: linear-gradient(180deg, #fff1b8 0%, #eab308 55%, #b45309 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-start gap-2">
+    <header class="w-full max-w-[520px] flex items-center justify-between bg-stone-950/80 border border-amber-500/30 rounded-2xl px-3.5 py-2 shadow-xl mb-2">
+        <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-xl bg-[#3b2314] border border-amber-400/60 shadow-md overflow-hidden shrink-0">
+                <svg viewBox="0 0 512 512" class="w-full h-full">
+                    <defs>
+                        <radialGradient id="hdrBg" cx="50%" cy="43%" r="70%">
+                            <stop offset="0%" stop-color="#4c2e1b"/>
+                            <stop offset="100%" stop-color="#221108"/>
+                        </radialGradient>
+                        <clipPath id="hdrL"><rect x="0" y="0" width="256" height="512"/></clipPath>
+                        <clipPath id="hdrR"><rect x="256" y="0" width="256" height="512"/></clipPath>
+                        <g id="hdrKing">
+                            <path d="M246 46h20v20h18v20h-18v18h-20V86h-18V66h18z"/>
+                            <path d="M208 112h96l-18 54h-60z"/>
+                            <rect x="216" y="174" width="80" height="16" rx="8"/>
+                            <rect x="198" y="196" width="116" height="18" rx="9"/>
+                            <path d="M222 222h68q2 80 22 138H200q20-58 22-138z"/>
+                            <rect x="176" y="368" width="160" height="24" rx="11"/>
+                            <rect x="156" y="398" width="200" height="28" rx="9"/>
+                        </g>
+                    </defs>
+                    <rect width="512" height="512" fill="url(#hdrBg)"/>
+                    <use href="#hdrKing" fill="#ffffff" clip-path="url(#hdrL)"/>
+                    <use href="#hdrKing" fill="#160c06" stroke="#d4b483" stroke-width="4" clip-path="url(#hdrR)"/>
+                </svg>
+            </div>
+            <div>
+                <h1 class="font-black text-base sm:text-lg tracking-wider gold-header-text leading-none">ШАХ АРЕНА</h1>
+                <p class="text-[11px] text-amber-200/70 font-medium mt-0.5">Кралско дървено издание</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <button id="install-btn" onclick="installApp()" class="hidden p-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 border border-emerald-300/40 text-white transition cursor-pointer" title="Инсталирай приложението">⬇</button>
+            <button id="sound-toggle-btn" onclick="toggleSound()" class="p-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 border border-amber-500/30 text-amber-300 transition cursor-pointer" title="Звук">🔊</button>
+            <button onclick="requestNewGame()" class="px-3.5 py-2 rounded-xl bg-gradient-to-b from-amber-500 to-amber-700 hover:from-amber-400 hover:to-amber-600 text-white font-extrabold text-xs sm:text-sm shadow-lg border border-amber-300/30 transition cursor-pointer">Нова игра</button>
+        </div>
+    </header>
+    <div class="w-full max-w-[520px] bg-stone-900/85 border border-amber-900/60 rounded-2xl px-3.5 py-2 flex items-center justify-between shadow-lg mb-2">
+        <div class="flex items-center gap-2.5">
+            <div id="top-avatar" class="w-9 h-9 rounded-xl bg-stone-800 border border-amber-500/40 flex items-center justify-center text-lg shadow-inner">♚</div>
+            <div>
+                <span id="top-player-name" class="font-bold text-xs sm:text-sm text-stone-100 block">Компютър • Средно</span>
+                <div id="top-captured" class="text-xs text-amber-300/90 min-h-[16px] tracking-tight"></div>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <span id="top-turn-label" class="text-[11px] font-bold text-stone-400"></span>
+            <span id="top-turn-dot" class="w-3 h-3 rounded-full bg-stone-700 transition-all"></span>
+        </div>
+    </div>
+    <main class="w-full max-w-[520px] flex flex-col items-center">
+        <div id="board-frame" class="board-outer-frame w-full rounded-2xl p-2 sm:p-3 relative">
+            <div id="coords-top" class="grid grid-cols-8 text-center text-[10px] sm:text-xs font-extrabold text-amber-300/85 pb-1 px-3.5 tracking-widest">
+                <span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span>
+            </div>
+            <div class="flex items-center">
+                <div id="coords-left" class="flex flex-col justify-around text-[10px] sm:text-xs font-extrabold text-amber-300/85 pr-1.5 h-full select-none">
+                    <span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span>
+                </div>
+                <div id="chess-board" class="board-inner-border grid grid-cols-8 w-full aspect-square rounded-lg overflow-hidden"></div>
+                <div id="coords-right" class="flex flex-col justify-around text-[10px] sm:text-xs font-extrabold text-amber-300/85 pl-1.5 h-full select-none">
+                    <span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span>
+                </div>
+            </div>
+            <div id="coords-bottom" class="grid grid-cols-8 text-center text-[10px] sm:text-xs font-extrabold text-amber-300/85 pt-1 px-3.5 tracking-widest">
+                <span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span>
+            </div>
+        </div>
+    </main>
+    <div class="w-full max-w-[520px] bg-stone-900/85 border border-amber-900/60 rounded-2xl px-3.5 py-2 flex items-center justify-between shadow-lg mt-2 mb-2">
+        <div class="flex items-center gap-2.5">
+            <div id="bottom-avatar" class="w-9 h-9 rounded-xl bg-amber-100 text-stone-950 border border-amber-400 flex items-center justify-center text-lg font-bold shadow">♔</div>
+            <div>
+                <span id="bottom-player-name" class="font-bold text-xs sm:text-sm text-stone-100 block">Вие (Бели)</span>
+                <div id="bottom-captured" class="text-xs text-amber-300/90 min-h-[16px] tracking-tight"></div>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <span id="bottom-turn-label" class="text-[11px] font-bold text-emerald-400">Ваш ход</span>
+            <span id="bottom-turn-dot" class="w-3 h-3 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399] transition-all"></span>
+        </div>
+    </div>
+    <section class="w-full max-w-[520px] bg-stone-900/90 border border-amber-900/60 rounded-2xl p-3 space-y-2.5 shadow-xl">
+        <div id="status-banner" class="w-full py-2 px-3 rounded-xl bg-stone-950/90 border border-stone-800 text-center text-xs sm:text-sm font-extrabold text-emerald-400 transition-all">
+            На ход са Белите
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div>
+                <label class="block text-[11px] text-amber-200/80 font-semibold mb-1">Режим на игра</label>
+                <select id="game-mode" onchange="onModeChange()" class="w-full bg-stone-800 border border-stone-700 rounded-xl px-2.5 py-2 text-xs text-stone-100 font-semibold focus:outline-none focus:border-amber-500">
+                    <option value="ai">Срещу Компютъра</option>
+                    <option value="local">Двама на 1 устройство</option>
+                    <option value="online">Онлайн с приятел (6-цифрен код)</option>
+                </select>
+            </div>
+            <div id="difficulty-wrapper">
+                <label class="block text-[11px] text-amber-200/80 font-semibold mb-1">Ниво на трудност</label>
+                <select id="ai-difficulty" onchange="onDifficultyChange()" class="w-full bg-stone-800 border border-stone-700 rounded-xl px-2.5 py-2 text-xs text-stone-100 font-semibold focus:outline-none focus:border-amber-500">
+                    <option value="1">1. Елементарно</option>
+                    <option value="2">2. Лесно</option>
+                    <option value="3" selected>3. Средно</option>
+                    <option value="4">4. Трудно</option>
+                    <option value="5">5. Екстремно</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-[11px] text-amber-200/80 font-semibold mb-1">Вид на дъската</label>
+                <select id="board-theme" onchange="onThemeChange()" class="w-full bg-stone-800 border border-stone-700 rounded-xl px-2.5 py-2 text-xs text-stone-100 font-semibold focus:outline-none focus:border-amber-500">
+                    <option value="wood" selected>Класическо дърво</option>
+                    <option value="marble">Кралски мрамор</option>
+                    <option value="dark">Модерен тъмен</option>
+                </select>
+            </div>
+        </div>
+        <div id="online-room-container" class="hidden bg-stone-950/90 border border-amber-500/40 rounded-xl p-3 space-y-2.5">
+            <div class="flex flex-col sm:flex-row gap-2">
+                <button onclick="createOnlineRoom()" class="flex-1 py-2 px-3 rounded-xl bg-gradient-to-b from-amber-500 to-amber-700 hover:from-amber-400 hover:to-amber-600 text-white font-bold text-xs shadow transition cursor-pointer">+ Създай стая (Бели)</button>
+                <div class="flex flex-1 gap-1.5">
+                    <input id="join-code-input" type="text" inputmode="numeric" maxlength="6" placeholder="6-цифрен код" class="w-full bg-stone-800 border border-stone-700 rounded-xl px-2.5 py-2 text-xs text-center font-mono font-bold tracking-widest text-amber-200 focus:outline-none focus:border-amber-500">
+                    <button onclick="joinOnlineRoom()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow transition cursor-pointer shrink-0">Влез</button>
+                </div>
+            </div>
+            <div id="host-code-box" class="hidden flex items-center justify-between bg-stone-900 border border-amber-500/50 rounded-xl px-3 py-2">
+                <div>
+                    <span class="text-[11px] text-stone-400 block">Код на стаята (изпрати на приятел):</span>
+                    <span id="room-code-display" class="font-mono font-black text-lg tracking-[0.25em] text-amber-300">------</span>
+                </div>
+                <button onclick="copyRoomCode()" class="px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 border border-stone-600 text-xs font-bold text-stone-200 transition cursor-pointer">Копирай</button>
+            </div>
+            <div id="online-status-text" class="text-xs text-center font-semibold text-stone-300">
+                Създайте стая или въведете 6-цифрен код от приятел.
+            </div>
+        </div>
+    </section>
+    <footer class="w-full max-w-[520px] text-center pt-1 pb-2">
+        <span class="text-xs font-medium text-amber-200/65 tracking-wide">Ai</span>
+    </footer>
+    <div id="promotion-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-stone-900 border-2 border-amber-500/70 rounded-2xl p-5 max-w-xs w-full text-center shadow-2xl">
+            <h3 class="text-base font-extrabold text-amber-200 mb-3">Изберете фигура</h3>
+            <div id="promotion-choices" class="grid grid-cols-4 gap-2"></div>
+        </div>
+    </div>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+    <script>
+        // ==========================================
+        // ПОСТАВИ ТВОЯ FIREBASE ЛИНК ТУК:
+        // ==========================================
+        const FIREBASE_URL = "https://chees-arena-5551f-default-rtdb.europe-west1.firebasedatabase.app";
+        let db = null;
+        if (FIREBASE_URL.startsWith('http')) {
+            firebase.initializeApp({ databaseURL: FIREBASE_URL });
+            db = firebase.database();
+        }
+        const PIECE_UNICODE = {
+            wK: '♔', wQ: '♕', wR: '♖', wB: '♗', wN: '♘', wP: '♙',
+            bK: '♚', bQ: '♛', bR: '♜', bB: '♝', bN: '♞', bP: '♟'
+        };
+        function getStauntonSvg(piece) {
+            const isW = piece[0] === 'w';
+            const fill = isW ? '#fffdf8' : '#1e1916';
+            const stroke = isW ? '#2c1d13' : '#d4b483';
+            const detail = isW ? '#3d281a' : '#e7cfa6';
+            const type = piece[1];
+            const shapes = {
+                P: `<g fill="${fill}" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M 22.5,9 C 20.29,9 18.5,10.79 18.5,13 C 18.5,13.89 18.79,14.71 19.28,15.38 C 17.33,16.5 16,18.59 16,21 C 16,23.03 16.94,24.84 18.41,26.03 C 15.41,27.09 11,31.58 11,39.5 L 34,39.5 C 34,31.58 29.59,27.09 26.59,26.03 C 28.06,24.84 29,23.03 29,21 C 29,18.59 27.67,16.5 25.72,15.38 C 26.21,14.71 26.5,13.89 26.5,13 C 26.5,10.79 24.71,9 22.5,9 z"/></g>`,
+                R: `<g fill="${fill}" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M 9,39 L 36,39 L 36,36 L 9,36 L 9,39 z"/><path d="M 12,36 L 12,32 L 33,32 L 33,36 L 12,36 z"/><path d="M 11,14 L 11,9 L 15,9 L 15,11 L 20,11 L 20,9 L 25,9 L 25,11 L 30,11 L 30,9 L 34,9 L 34,14"/><path d="M 34,14 L 31,17 L 14,17 L 11,14"/><path d="M 31,17 L 31,29.5 L 14,29.5 L 14,17"/><path d="M 31,29.5 L 32.5,32 L 12.5,32 L 14,29.5"/><path d="M 11,14 L 34,14" fill="none" stroke="${detail}" stroke-width="1.5"/></g>`,
+                N: `<g fill="${fill}" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M 22,10 C 32.5,11 38.5,18 38,39 L 15,39 C 15,30 25,32.5 23,18"/><path d="M 24,18 C 24.38,20.91 18.45,25.37 16,27 C 13,29 13.18,31.34 11,31 C 9.958,30.06 12.41,27.96 11,28 C 10,28 11.19,29.23 10,30 C 9,30 5.997,31 6,26 C 6,24 12,14 12,14 C 12,14 13.89,12.1 14,10.5 C 13.27,9.506 13.5,8.5 13.5,7.5 C 14.5,6.5 16.5,10 16.5,10 L 18.5,10 C 18.5,10 19.28,8.008 21,7 C 22,7 22,10 22,10"/><circle cx="15" cy="14.5" r="1.2" fill="${detail}" stroke="none"/></g>`,
+                B: `<g fill="${fill}" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M 9,36 C 12.39,35.03 19.11,36.43 22.5,34 C 25.89,36.43 32.61,35.03 36,36 C 36,36 37.65,36.54 39,38 C 38.32,38.97 37.35,38.99 36,38.5 C 32.61,37.53 25.89,38.96 22.5,37.5 C 19.11,38.96 12.39,37.53 9,38.5 C 7.646,38.99 6.677,38.97 6,38 C 7.354,36.06 9,36 9,36 z"/><path d="M 15,32 C 17.5,34.5 27.5,34.5 30,32 C 30.5,30.5 30,30 30,30 C 30,27.5 27.5,26 27.5,26 C 33,24.5 33.5,14.5 22.5,10.5 C 11.5,14.5 12,24.5 17.5,26 C 17.5,26 15,27.5 15,30 C 15,30 14.5,30.5 15,32 z"/><circle cx="22.5" cy="8" r="2.2"/><path d="M 17.5,26 L 27.5,26 M 15,30 L 30,30 M 22.5,15.5 L 22.5,20.5 M 20,18 L 25,18" fill="none" stroke="${detail}" stroke-width="1.8"/></g>`,
+                Q: `<g fill="${fill}" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="2.2"/><circle cx="14" cy="9" r="2.2"/><circle cx="22.5" cy="8" r="2.2"/><circle cx="31" cy="9" r="2.2"/><circle cx="39" cy="12" r="2.2"/><path d="M 9,26 C 17.5,24.5 30,24.5 36,26 L 38.5,13.5 L 31,25 L 30.7,10.9 L 25.5,24.5 L 22.5,10 L 19.5,24.5 L 14.3,10.9 L 14,25 L 6.5,13.5 L 9,26 z"/><path d="M 9,26 C 9,28 10.5,28 11.5,30 C 12.5,31.5 12.5,31 12,33.5 C 10.5,34.5 10.5,36 10.5,36 C 9,37.5 11,38.5 11,38.5 C 17.5,39.5 27.5,39.5 34,38.5 C 34,38.5 35.5,37.5 34,36 C 34,36 34.5,34.5 33,33.5 C 32.5,31 32.5,31.5 33.5,30 C 34.5,28 36,28 36,26 C 27.5,24.5 17.5,24.5 9,26 z"/><path d="M 11.5,30 C 15,29 30,29 33.5,30 M 12,33.5 C 18,32.5 27,32.5 33,33.5" fill="none" stroke="${detail}" stroke-width="1.6"/></g>`,
+                K: `<g fill="${fill}" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M 22.5,11.63 L 22.5,6 M 20,8 L 25,8" fill="none" stroke="${stroke}" stroke-width="2.4"/><path d="M 22.5,25 C 22.5,25 27,17.5 25.5,14.5 C 25.5,14.5 24.5,12 22.5,12 C 20.5,12 19.5,14.5 19.5,14.5 C 18,17.5 22.5,25 22.5,25"/><path d="M 11.5,37 C 17,40.5 27,40.5 32.5,37 L 32.5,30 C 32.5,30 41.5,25.5 38.5,19.5 C 34.5,13 25,16 22.5,23.5 L 22.5,27 L 22.5,23.5 C 19,16 9.5,13 6.5,19.5 C 3.5,25.5 11.5,29.5 11.5,29.5 L 11.5,37 z"/><path d="M 11.5,30 C 17,27 27,27 32.5,30 M 11.5,33.5 C 17,30.5 27,30.5 32.5,33.5 M 11.5,37 C 17,34 27,34 32.5,37" fill="none" stroke="${detail}" stroke-width="1.6"/></g>`
+            };
+            return `<svg viewBox="0 0 45 45" class="chess-piece-svg">${shapes[type] || ''}</svg>`;
+        }
+        const PIECE_VALUES = { P: 100, N: 320, B: 330, R: 500, Q: 900, K: 20000 };
+        let board = [], turn = 'w', selectedSq = null, legalMovesForSelected = [], lastMove = null;
+        let gameOver = false, soundEnabled = true, gameMode = 'ai', pendingPromotion = null;
+        let castling = { wK: true, wQ: true, bK: true, bQ: true };
+        let enPassantTarget = null, capturedByWhite = [], capturedByBlack = [];
+        let onlineRole = null, onlineRoomCode = null, appliedMovesCount = 0;
+        let lastHandledResetId = null, activeRoomRef = null;
+        let audioCtx = null;
+        function playTone(freq, type = 'sine', duration = 0.09, gainVal = 0.12) {
+            if (!soundEnabled) return;
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                osc.start(); osc.stop(audioCtx.currentTime + duration);
+            } catch (_) {}
+        }
+        function playMoveSound(isCapture, isCheck) {
+            if (isCheck) { playTone(540, 'triangle', 0.16, 0.18); setTimeout(() => playTone(720, 'triangle', 0.18, 0.16), 90); }
+            else if (isCapture) playTone(210, 'square', 0.11, 0.15);
+            else playTone(340, 'sine', 0.07, 0.12);
+        }
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-toggle-btn').textContent = soundEnabled ? '🔊' : '🔇';
+        }
+        function initBoardState() {
+            board = [
+                ['bR', 'bN', 'bB', 'bQ', 'bK', 'bB', 'bN', 'bR'],
+                ['bP', 'bP', 'bP', 'bP', 'bP', 'bP', 'bP', 'bP'],
+                [null, null, null, null, null, null, null, null],
+                [null, null, null, null, null, null, null, null],
+                [null, null, null, null, null, null, null, null],
+                [null, null, null, null, null, null, null, null],
+                ['wP', 'wP', 'wP', 'wP', 'wP', 'wP', 'wP', 'wP'],
+                ['wR', 'wN', 'wB', 'wQ', 'wK', 'wB', 'wN', 'wR']
+            ];
+            turn = 'w'; selectedSq = null; legalMovesForSelected = []; lastMove = null;
+            gameOver = false; pendingPromotion = null;
+            castling = { wK: true, wQ: true, bK: true, bQ: true };
+            enPassantTarget = null; capturedByWhite = []; capturedByBlack = [];
+            appliedMovesCount = 0;
+        }
+        function updatePlayerLabels() {
+            const topName = document.getElementById('top-player-name');
+            const bottomName = document.getElementById('bottom-player-name');
+            const topAv = document.getElementById('top-avatar');
+            const bottomAv = document.getElementById('bottom-avatar');
+            const flipped = (gameMode === 'online' && onlineRole === 'b');
+            if (gameMode === 'ai') {
+                const diffSelect = document.getElementById('ai-difficulty');
+                const label = diffSelect.options[diffSelect.selectedIndex].text.replace(/^\d+\.\s*/, '');
+                topName.textContent = `Компютър • ${label}`;
+                bottomName.textContent = 'Вие (Бели)';
+                topAv.textContent = '♚'; bottomAv.textContent = '♔';
+            } else if (gameMode === 'local') {
+                topName.textContent = 'Играч 2 (Черни)';
+                bottomName.textContent = 'Играч 1 (Бели)';
+                topAv.textContent = '♚'; bottomAv.textContent = '♔';
+            } else {
+                topName.textContent = flipped ? 'Приятел (Бели)' : 'Приятел (Черни)';
+                bottomName.textContent = flipped ? 'Вие (Черни)' : 'Вие (Бели)';
+                topAv.textContent = flipped ? '♔' : '♚';
+                bottomAv.textContent = flipped ? '♚' : '♔';
+            }
+            const files = flipped ? ['H','G','F','E','D','C','B','A'] : ['A','B','C','D','E','F','G','H'];
+            const ranks = flipped ? ['1','2','3','4','5','6','7','8'] : ['8','7','6','5','4','3','2','1'];
+            document.getElementById('coords-top').innerHTML = files.map(f => `<span>${f}</span>`).join('');
+            document.getElementById('coords-bottom').innerHTML = files.map(f => `<span>${f}</span>`).join('');
+            document.getElementById('coords-left').innerHTML = ranks.map(r => `<span>${r}</span>`).join('');
+            document.getElementById('coords-right').innerHTML = ranks.map(r => `<span>${r}</span>`).join('');
+        }
+        function setStatusBanner(text, tone = 'normal') {
+            const banner = document.getElementById('status-banner');
+            banner.textContent = text;
+            banner.className = 'w-full py-2 px-3 rounded-xl bg-stone-950/90 border text-center text-xs sm:text-sm font-extrabold transition-all ';
+            if (tone === 'danger') banner.className += 'border-red-500/60 text-red-400';
+            else if (tone === 'warn') banner.className += 'border-amber-500/60 text-amber-300';
+            else banner.className += 'border-stone-800 text-emerald-400';
+        }
+        function updateTurnIndicators() {
+            const flipped = (gameMode === 'online' && onlineRole === 'b');
+            const bottomColor = flipped ? 'b' : 'w';
+            const isBottomTurn = (turn === bottomColor) && !gameOver;
+            const isTopTurn = (turn !== bottomColor) && !gameOver;
+            document.getElementById('bottom-turn-label').textContent = isBottomTurn ? 'Ваш ход' : '';
+            document.getElementById('bottom-turn-dot').className = isBottomTurn ? 'w-3 h-3 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]' : 'w-3 h-3 rounded-full bg-stone-700';
+            document.getElementById('top-turn-label').textContent = isTopTurn ? 'На ход' : '';
+            document.getElementById('top-turn-dot').className = isTopTurn ? 'w-3 h-3 rounded-full bg-amber-400 shadow-[0_0_10px_#fbbf24]' : 'w-3 h-3 rounded-full bg-stone-700';
+        }
+        function renderBoard() {
+            const boardEl = document.getElementById('chess-board');
+            boardEl.innerHTML = '';
+            const flipped = (gameMode === 'online' && onlineRole === 'b');
+            const kingInCheckPos = isKingInCheck(board, turn) ? findKing(board, turn) : null;
+            for (let vr = 0; vr < 8; vr++) {
+                for (let vc = 0; vc < 8; vc++) {
+                    const r = flipped ? 7 - vr : vr;
+                    const c = flipped ? 7 - vc : vc;
+                    const isLight = (r + c) % 2 === 0;
+                    const piece = board[r][c];
+                    const sq = document.createElement('div');
+                    sq.className = `board-square relative flex items-center justify-center cursor-pointer ${isLight ? 'sq-light' : 'sq-dark'}`;
+                    if (selectedSq && selectedSq.r === r && selectedSq.c === c) sq.classList.add('sq-selected');
+                    if (lastMove && ((lastMove.from.r === r && lastMove.from.c === c) || (lastMove.to.r === r && lastMove.to.c === c))) sq.classList.add('sq-last-move');
+                    if (kingInCheckPos && kingInCheckPos.r === r && kingInCheckPos.c === c) sq.classList.add('sq-check');
+                    const moveTarget = legalMovesForSelected.find(m => m.to.r === r && m.to.c === c);
+                    if (moveTarget) {
+                        const dot = document.createElement('div');
+                        dot.className = (piece || moveTarget.enPassant)
+                            ? 'absolute inset-1 rounded-full border-4 border-amber-500/85 pointer-events-none'
+                            : 'w-3.5 h-3.5 rounded-full bg-amber-500/85 shadow pointer-events-none';
+                        sq.appendChild(dot);
+                    }
+                    if (piece) sq.insertAdjacentHTML('beforeend', getStauntonSvg(piece));
+                    sq.addEventListener('click', () => handleSquareClick(r, c));
+                    boardEl.appendChild(sq);
+                }
+            }
+            const topCap = document.getElementById('top-captured');
+            const bottomCap = document.getElementById('bottom-captured');
+            if (flipped) {
+                topCap.textContent = capturedByWhite.map(p => PIECE_UNICODE[p]).join(' ');
+                bottomCap.textContent = capturedByBlack.map(p => PIECE_UNICODE[p]).join(' ');
+            } else {
+                topCap.textContent = capturedByBlack.map(p => PIECE_UNICODE[p]).join(' ');
+                bottomCap.textContent = capturedByWhite.map(p => PIECE_UNICODE[p]).join(' ');
+            }
+            updateTurnIndicators();
+        }
+        const inBounds = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
+        const cloneBoard = b => b.map(row => row.slice());
+        function findKing(b, color) {
+            for (let r = 0; r < 8; r++)
+                for (let c = 0; c < 8; c++)
+                    if (b[r][c] === color + 'K') return { r, c };
+            return null;
+        }
+        function isSquareAttacked(b, targetR, targetC, byColor) {
+            const pawnDir = byColor === 'w' ? 1 : -1;
+            for (const dc of [-1, 1]) {
+                const pr = targetR + pawnDir, pc = targetC + dc;
+                if (inBounds(pr, pc) && b[pr][pc] === byColor + 'P') return true;
+            }
+            const knightOffsets = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+            for (const [dr, dc] of knightOffsets) {
+                const nr = targetR + dr, nc = targetC + dc;
+                if (inBounds(nr, nc) && b[nr][nc] === byColor + 'N') return true;
+            }
+            for (let dr = -1; dr <= 1; dr++) {
+                for (let dc = -1; dc <= 1; dc++) {
+                    if (!dr && !dc) continue;
+                    const kr = targetR + dr, kc = targetC + dc;
+                    if (inBounds(kr, kc) && b[kr][kc] === byColor + 'K') return true;
+                }
+            }
+            const ortho = [[-1,0],[1,0],[0,-1],[0,1]];
+            for (const [dr, dc] of ortho) {
+                let r = targetR + dr, c = targetC + dc;
+                while (inBounds(r, c)) {
+                    const p = b[r][c];
+                    if (p) { if (p === byColor + 'R' || p === byColor + 'Q') return true; break; }
+                    r += dr; c += dc;
+                }
+            }
+            const diag = [[-1,-1],[-1,1],[1,-1],[1,1]];
+            for (const [dr, dc] of diag) {
+                let r = targetR + dr, c = targetC + dc;
+                while (inBounds(r, c)) {
+                    const p = b[r][c];
+                    if (p) { if (p === byColor + 'B' || p === byColor + 'Q') return true; break; }
+                    r += dr; c += dc;
+                }
+            }
+            return false;
+        }
+        function isKingInCheck(b, color) {
+            const king = findKing(b, color);
+            if (!king) return false;
+            return isSquareAttacked(b, king.r, king.c, color === 'w' ? 'b' : 'w');
+        }
+        function generatePseudoMoves(b, color, castleRights, epTarget) {
+            const moves = [];
+            const enemy = color === 'w' ? 'b' : 'w';
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const p = b[r][c];
+                    if (!p || p[0] !== color) continue;
+                    const type = p[1];
+                    if (type === 'P') {
+                        const dir = color === 'w' ? -1 : 1;
+                        const startRow = color === 'w' ? 6 : 1;
+                        const promoRow = color === 'w' ? 0 : 7;
+                        if (inBounds(r + dir, c) && !b[r + dir][c]) {
+                            moves.push({ from: {r, c}, to: {r: r + dir, c}, promotion: r + dir === promoRow });
+                            if (r === startRow && !b[r + 2 * dir][c]) {
+                                moves.push({ from: {r, c}, to: {r: r + 2 * dir, c}, doublePawn: true });
+                            }
+                        }
+                        for (const dc of [-1, 1]) {
+                            const nr = r + dir, nc = c + dc;
+                            if (!inBounds(nr, nc)) continue;
+                            if (b[nr][nc] && b[nr][nc][0] === enemy) {
+                                moves.push({ from: {r, c}, to: {r: nr, c: nc}, promotion: nr === promoRow });
+                            } else if (epTarget && epTarget.r === nr && epTarget.c === nc) {
+                                moves.push({ from: {r, c}, to: {r: nr, c: nc}, enPassant: true });
+                            }
+                        }
+                    } else if (type === 'N') {
+                        for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+                            const nr = r + dr, nc = c + dc;
+                            if (inBounds(nr, nc) && (!b[nr][nc] || b[nr][nc][0] === enemy)) moves.push({ from: {r, c}, to: {r: nr, c: nc} });
+                        }
+                    } else if (type === 'K') {
+                        for (let dr = -1; dr <= 1; dr++) {
+                            for (let dc = -1; dc <= 1; dc++) {
+                                if (!dr && !dc) continue;
+                                const nr = r + dr, nc = c + dc;
+                                if (inBounds(nr, nc) && (!b[nr][nc] || b[nr][nc][0] === enemy)) moves.push({ from: {r, c}, to: {r: nr, c: nc} });
+                            }
+                        }
+                        const row = color === 'w' ? 7 : 0;
+                        if (r === row && c === 4 && !isKingInCheck(b, color)) {
+                            if (castleRights[color + 'K'] && !b[row][5] && !b[row][6] && b[row][7] === color + 'R' &&
+                                !isSquareAttacked(b, row, 5, enemy) && !isSquareAttacked(b, row, 6, enemy)) {
+                                moves.push({ from: {r, c}, to: {r: row, c: 6}, castle: 'K' });
+                            }
+                            if (castleRights[color + 'Q'] && !b[row][3] && !b[row][2] && !b[row][1] && b[row][0] === color + 'R' &&
+                                !isSquareAttacked(b, row, 3, enemy) && !isSquareAttacked(b, row, 2, enemy)) {
+                                moves.push({ from: {r, c}, to: {r: row, c: 2}, castle: 'Q' });
+                            }
+                        }
+                    } else {
+                        const dirs = type === 'R' ? [[-1,0],[1,0],[0,-1],[0,1]]
+                                   : type === 'B' ? [[-1,-1],[-1,1],[1,-1],[1,1]]
+                                   : [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]];
+                        for (const [dr, dc] of dirs) {
+                            let nr = r + dr, nc = c + dc;
+                            while (inBounds(nr, nc)) {
+                                if (!b[nr][nc]) moves.push({ from: {r, c}, to: {r: nr, c: nc} });
+                                else { if (b[nr][nc][0] === enemy) moves.push({ from: {r, c}, to: {r: nr, c: nc} }); break; }
+                                nr += dr; nc += dc;
+                            }
+                        }
+                    }
+                }
+            }
+            return moves;
+        }
+        function simulateMove(b, move) {
+            const nb = cloneBoard(b);
+            const piece = nb[move.from.r][move.from.c];
+            nb[move.from.r][move.from.c] = null;
+            if (move.enPassant) nb[move.from.r][move.to.c] = null;
+            if (move.castle === 'K') { nb[move.from.r][5] = nb[move.from.r][7]; nb[move.from.r][7] = null; }
+            if (move.castle === 'Q') { nb[move.from.r][3] = nb[move.from.r][0]; nb[move.from.r][0] = null; }
+            nb[move.to.r][move.to.c] = move.promoChoice ? piece[0] + move.promoChoice : piece;
+            return nb;
+        }
+        function getAllLegalMoves(b, color, castleRights, epTarget) {
+            return generatePseudoMoves(b, color, castleRights, epTarget).filter(m => !isKingInCheck(simulateMove(b, m), color));
+        }
+        function handleSquareClick(r, c) {
+            if (gameOver || pendingPromotion) return;
+            if (gameMode === 'ai' && turn === 'b') return;
+            if (gameMode === 'online') {
+                if (!onlineRoomCode) { setStatusBanner('Първо създайте стая или влезте с код!', 'warn'); return; }
+                if (turn !== onlineRole) return;
+            }
+            const clickedPiece = board[r][c];
+            const chosenMove = legalMovesForSelected.find(m => m.to.r === r && m.to.c === c);
+            if (chosenMove) {
+                if (chosenMove.promotion) { openPromotionModal(chosenMove); return; }
+                executeMove(chosenMove, true);
+                return;
+            }
+            if (clickedPiece && clickedPiece[0] === turn) {
+                selectedSq = { r, c };
+                legalMovesForSelected = getAllLegalMoves(board, turn, castling, enPassantTarget)
+                    .filter(m => m.from.r === r && m.from.c === c);
+            } else {
+                selectedSq = null; legalMovesForSelected = [];
+            }
+            renderBoard();
+        }
+        function openPromotionModal(move) {
+            pendingPromotion = move;
+            const modal = document.getElementById('promotion-modal');
+            const choices = document.getElementById('promotion-choices');
+            choices.innerHTML = '';
+            ['Q', 'R', 'B', 'N'].forEach(type => {
+                const btn = document.createElement('button');
+                btn.className = 'bg-stone-800 hover:bg-amber-600/40 border border-amber-500/50 rounded-xl p-2 flex items-center justify-center cursor-pointer transition';
+                btn.innerHTML = getStauntonSvg(turn + type);
+                btn.onclick = () => {
+                    modal.classList.add('hidden');
+                    const m = { ...pendingPromotion, promoChoice: type };
+                    pendingPromotion = null;
+                    executeMove(m, true);
+                };
+                choices.appendChild(btn);
+            });
+            modal.classList.remove('hidden');
+        }
+        function executeMove(move, broadcastOnline = false) {
+            const movingPiece = board[move.from.r][move.from.c];
+            let capturedPiece = board[move.to.r][move.to.c];
+            if (move.enPassant) capturedPiece = board[move.from.r][move.to.c];
+            if (capturedPiece) {
+                if (movingPiece[0] === 'w') capturedByWhite.push(capturedPiece);
+                else capturedByBlack.push(capturedPiece);
+            }
+            board = simulateMove(board, move);
+            if (movingPiece === 'wK') { castling.wK = false; castling.wQ = false; }
+            if (movingPiece === 'bK') { castling.bK = false; castling.bQ = false; }
+            if (move.from.r === 7 && move.from.c === 0) castling.wQ = false;
+            if (move.from.r === 7 && move.from.c === 7) castling.wK = false;
+            if (move.from.r === 0 && move.from.c === 0) castling.bQ = false;
+            if (move.from.r === 0 && move.from.c === 7) castling.bK = false;
+            enPassantTarget = move.doublePawn ? { r: (move.from.r + move.to.r) / 2, c: move.from.c } : null;
+            lastMove = { from: move.from, to: move.to };
+            selectedSq = null; legalMovesForSelected = [];
+            turn = turn === 'w' ? 'b' : 'w';
+            const nextMoves = getAllLegalMoves(board, turn, castling, enPassantTarget);
+            const inCheck = isKingInCheck(board, turn);
+            playMoveSound(Boolean(capturedPiece), inCheck);
+            if (nextMoves.length === 0) {
+                gameOver = true;
+                if (inCheck) setStatusBanner(`ШАХ И МАТ! Победиха ${turn === 'w' ? 'Черните' : 'Белите'}!`, 'danger');
+                else setStatusBanner('ПАТ! Партията завърши наравно.', 'warn');
+            } else if (inCheck) {
+                setStatusBanner(`ШАХ! На ход са ${turn === 'w' ? 'Белите' : 'Черните'}`, 'danger');
+            } else {
+                setStatusBanner(`На ход са ${turn === 'w' ? 'Белите' : 'Черните'}`);
+            }
+            renderBoard();
+            if (broadcastOnline && gameMode === 'online') {
+                sendOnlineMove({
+                    from: move.from,
+                    to: move.to,
+                    promoChoice: move.promoChoice || null,
+                    by: onlineRole
+                });
+            }
+            if (!gameOver && gameMode === 'ai' && turn === 'b') {
+                setTimeout(makeAiMove, 320);
+            }
+        }
+        function evaluateBoard(b) {
+            let score = 0;
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const p = b[r][c];
+                    if (!p) continue;
+                    const centerBonus = (3.5 - Math.abs(3.5 - r)) + (3.5 - Math.abs(3.5 - c));
+                    const val = PIECE_VALUES[p[1]] + centerBonus * 4;
+                    score += p[0] === 'b' ? val : -val;
+                }
+            }
+            return score;
+        }
+        function minimax(b, depth, alpha, beta, maximizing, castleRights, epTarget) {
+            const color = maximizing ? 'b' : 'w';
+            const moves = getAllLegalMoves(b, color, castleRights, epTarget);
+            if (depth === 0 || moves.length === 0) {
+                if (moves.length === 0) {
+                    if (isKingInCheck(b, color)) return maximizing ? -99999 - depth : 99999 + depth;
+                    return 0;
+                }
+                return evaluateBoard(b);
+            }
+            if (maximizing) {
+                let maxEval = -Infinity;
+                for (const m of moves) {
+                    if (m.promotion) m.promoChoice = 'Q';
+                    const ev = minimax(simulateMove(b, m), depth - 1, alpha, beta, false, castleRights, null);
+                    maxEval = Math.max(maxEval, ev);
+                    alpha = Math.max(alpha, ev);
+                    if (beta <= alpha) break;
+                }
+                return maxEval;
+            } else {
+                let minEval = Infinity;
+                for (const m of moves) {
+                    if (m.promotion) m.promoChoice = 'Q';
+                    const ev = minimax(simulateMove(b, m), depth - 1, alpha, beta, true, castleRights, null);
+                    minEval = Math.min(minEval, ev);
+                    beta = Math.min(beta, ev);
+                    if (beta <= alpha) break;
+                }
+                return minEval;
+            }
+        }
+        function makeAiMove() {
+            const moves = getAllLegalMoves(board, 'b', castling, enPassantTarget);
+            if (!moves.length) return;
+            const diff = parseInt(document.getElementById('ai-difficulty').value, 10);
+            if (diff === 1) {
+                const m = moves[Math.floor(Math.random() * moves.length)];
+                if (m.promotion) m.promoChoice = 'Q';
+                executeMove(m, false);
+                return;
+            }
+            const depth = diff <= 3 ? 2 : 3;
+            let bestMove = moves[0], bestScore = -Infinity;
+            for (const m of moves) {
+                if (m.promotion) m.promoChoice = 'Q';
+                const score = minimax(simulateMove(board, m), depth - 1, -Infinity, Infinity, false, castling, null)
+                            + (diff === 2 ? (Math.random() * 80 - 40) : 0);
+                if (score > bestScore) { bestScore = score; bestMove = m; }
+            }
+            executeMove(bestMove, false);
+        }
+        function setOnlineStatus(msg, isError = false) {
+            const el = document.getElementById('online-status-text');
+            el.textContent = msg;
+            el.className = `text-xs text-center font-semibold ${isError ? 'text-red-400' : 'text-amber-200'}`;
+        }
+        function detachRoomListener() {
+            if (activeRoomRef) {
+                activeRoomRef.off();
+                activeRoomRef = null;
+            }
+        }
+        async function createOnlineRoom() {
+            if (!db) {
+                setOnlineStatus('Първо поставете вашия Firebase линк в кода!', true);
+                return;
+            }
+            detachRoomListener();
+            const code = Math.floor(100000 + Math.random() * 900000).toString();
+            onlineRole = 'w';
+            onlineRoomCode = code;
+            const initialResetId = Date.now();
+            lastHandledResetId = initialResetId;
+            initBoardState();
+            updatePlayerLabels();
+            renderBoard();
+            setStatusBanner('На ход са Белите');
+            try {
+                await db.ref(`rooms/${code}`).set({
+                    createdAt: firebase.database.ServerValue.TIMESTAMP,
+                    guestJoined: false,
+                    resetId: initialResetId
+                });
+                document.getElementById('host-code-box').classList.remove('hidden');
+                document.getElementById('room-code-display').textContent = code;
+                setOnlineStatus('Стаята е създадена! Изчаква се приятел да въведе кода...');
+                listenToRoom(code);
+            } catch (err) {
+                setOnlineStatus('Грешка при свързване с Firebase (проверете Rules).', true);
+            }
+        }
+        async function joinOnlineRoom() {
+            if (!db) {
+                setOnlineStatus('Първо поставете вашия Firebase линк в кода!', true);
+                return;
+            }
+            const code = document.getElementById('join-code-input').value.trim();
+            if (!/^\d{6}$/.test(code)) {
+                setOnlineStatus('Въведете валиден 6-цифрен код!', true);
+                return;
+            }
+            try {
+                const snap = await db.ref(`rooms/${code}`).once('value');
+                const data = snap.val();
+                if (!data) {
+                    setOnlineStatus('Не е намерена стая с този код.', true);
+                    return;
+                }
+                detachRoomListener();
+                onlineRole = 'b';
+                onlineRoomCode = code;
+                lastHandledResetId = data.resetId || null;
+                initBoardState();
+                updatePlayerLabels();
+                renderBoard();
+                setStatusBanner('На ход са Белите');
+                await db.ref(`rooms/${code}/guestJoined`).set(true);
+                document.getElementById('host-code-box').classList.add('hidden');
+                setOnlineStatus(`Свързани сте в стая ${code}! Играете с Черните.`);
+                listenToRoom(code);
+            } catch (err) {
+                setOnlineStatus('Грешка при влизане в стаята.', true);
+            }
+        }
+        async function sendOnlineMove(moveData) {
+            if (gameMode !== 'online' || !onlineRoomCode || !db) return;
+            appliedMovesCount++;
+            try {
+                await db.ref(`rooms/${onlineRoomCode}/moves`).push(moveData);
+            } catch (err) {
+                setOnlineStatus('Грешка при изпращане на хода!', true);
+            }
+        }
+        function listenToRoom(code) {
+            activeRoomRef = db.ref(`rooms/${code}`);
+            activeRoomRef.on('value', (snapshot) => {
+                if (gameMode !== 'online' || onlineRoomCode !== code) return;
+                const data = snapshot.val();
+                if (!data) return;
+                if (data.resetId && data.resetId !== lastHandledResetId) {
+                    lastHandledResetId = data.resetId;
+                    initBoardState();
+                    updatePlayerLabels();
+                    renderBoard();
+                    setStatusBanner('Започна нова партия! На ход са Белите.');
+                    return;
+                }
+                if (onlineRole === 'w' && data.guestJoined && appliedMovesCount === 0) {
+                    setOnlineStatus('Приятелят ви се присъедини! Ваш ход (Бели).');
+                }
+                const remoteMoves = data.moves ? Object.values(data.moves) : [];
+                if (remoteMoves.length > appliedMovesCount) {
+                    for (let i = appliedMovesCount; i < remoteMoves.length; i++) {
+                        const rm = remoteMoves[i];
+                        const legal = getAllLegalMoves(board, turn, castling, enPassantTarget)
+                            .find(m => m.from.r === rm.from.r && m.from.c === rm.from.c && m.to.r === rm.to.r && m.to.c === rm.to.c);
+                        if (legal) {
+                            if (rm.promoChoice) legal.promoChoice = rm.promoChoice;
+                            executeMove(legal, false);
+                        }
+                    }
+                    appliedMovesCount = remoteMoves.length;
+                }
+            });
+        }
+        function copyRoomCode() {
+            if (!onlineRoomCode) return;
+            navigator.clipboard.writeText(onlineRoomCode);
+            setOnlineStatus(`Кодът ${onlineRoomCode} е копиран!`);
+        }
+        function onModeChange() {
+            gameMode = document.getElementById('game-mode').value;
+            document.getElementById('difficulty-wrapper').classList.toggle('hidden', gameMode !== 'ai');
+            document.getElementById('online-room-container').classList.toggle('hidden', gameMode !== 'online');
+            if (gameMode !== 'online') detachRoomListener();
+            onlineRole = null; onlineRoomCode = null;
+            initBoardState(); updatePlayerLabels(); renderBoard();
+            setStatusBanner('На ход са Белите');
+        }
+        function onDifficultyChange() {
+            updatePlayerLabels();
+        }
+        function onThemeChange() {
+            const val = document.getElementById('board-theme').value;
+            const frame = document.getElementById('board-frame');
+            frame.classList.remove('theme-marble', 'theme-dark');
+            if (val === 'marble') frame.classList.add('theme-marble');
+            if (val === 'dark') frame.classList.add('theme-dark');
+        }
+        async function requestNewGame() {
+            if (gameMode === 'online' && onlineRoomCode && db) {
+                const newResetId = Date.now();
+                lastHandledResetId = newResetId;
+                initBoardState(); updatePlayerLabels(); renderBoard();
+                setStatusBanner('Започна нова партия! На ход са Белите.');
+                await db.ref(`rooms/${onlineRoomCode}`).update({
+                    moves: null,
+                    resetId: newResetId
+                });
+                return;
+            }
+            initBoardState(); updatePlayerLabels(); renderBoard();
+            setStatusBanner('На ход са Белите');
+        }
+        initBoardState();
+        updatePlayerLabels();
+        renderBoard();
+    </script>
+    <script>
+        // ==========================================
+        // PWA — ИНСТАЛАЦИЯ И SERVICE WORKER
+        // ==========================================
+        let deferredPrompt = null;
+        const installBtn = document.getElementById('install-btn');
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            installBtn.classList.remove('hidden');
+        });
+
+        window.addEventListener('appinstalled', () => {
+            installBtn.classList.add('hidden');
+            deferredPrompt = null;
+        });
+
+        async function installApp() {
+            if (!deferredPrompt) return;
+            deferredPrompt.prompt();
+            try { await deferredPrompt.userChoice; } catch (_) {}
+            deferredPrompt = null;
+            installBtn.classList.add('hidden');
+        }
+
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch(err => console.warn('SW:', err));
+            });
+        }
+    </script>
+</body>
+</html>
